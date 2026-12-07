@@ -352,16 +352,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Image Preview
     if (imageInput && imagePreview) {
+        const previewImg = imagePreview.querySelector('img');
         imageInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
                 reader.onload = (prev) => {
-                    imagePreview.querySelector('img').src = prev.target.result;
+                    if (previewImg) previewImg.src = prev.target.result;
                     imagePreview.style.display = 'block';
                 };
                 reader.readAsDataURL(file);
             } else {
+                if (previewImg) previewImg.removeAttribute('src');
                 imagePreview.style.display = 'none';
             }
         });
@@ -377,6 +379,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const success = await submitReview(formData, { submitBtn, reviewForm, inlineNotify });
             if (success) {
+                if (imagePreview) {
+                    const previewImg = imagePreview.querySelector('img');
+                    if (previewImg) previewImg.removeAttribute('src');
+                    imagePreview.style.display = 'none';
+                }
                 setTimeout(() => {
                     toggleModal(reviewModal, false);
                     populateReviews(); // Refresh list

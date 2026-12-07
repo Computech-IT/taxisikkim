@@ -250,8 +250,19 @@ async function run(sql, params = []) {
     }
 }
 
+async function closeDb() {
+    if (dbType === 'mysql' && mysqlPool) {
+        await mysqlPool.end();
+        mysqlPool = null;
+    } else if (sqliteDb) {
+        sqliteDb.close();
+        sqliteDb = null;
+    }
+}
+
 module.exports = {
     initDb,
+    closeDb,
     query,
     queryOne,
     run,

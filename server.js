@@ -607,14 +607,52 @@ app.get('*', (req, res) => {
 // =====================
 // Start Server
 // =====================
+let server;
+let isShuttingDown = false;
+
+async function gracefulShutdown(signal) {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    console.log(`Received ${signal}. Closing HTTP server and database connections...`);
+
+    const forceExitTimer = setTimeout(() => {
+        console.error('Forced shutdown after timeout.');
+        process.exit(1);
+    }, 5000);
+    forceExitTimer.unref();
+
+    const finish = async () => {
+        try {
+            await db.closeDb();
+        } catch (err) {
+            console.error('Error closing database:', err);
+        }
+        process.exit(0);
+    };
+
+    if (server) {
+        server.close(() => {
+            finish();
+        });
+    } else {
+        await finish();
+    }
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 async function startServer() {
     try {
         // Initialize unified database controller
         await db.initDb();
 
-        app.listen(PORT, () => {
+        server = app.listen(PORT, () => {
             console.log(`🚀 Server running in ${db.getDbType().toUpperCase()} mode on port ${PORT}`);
         });
+
+        server.keepAliveTimeout = 5000;
+        server.headersTimeout = 6000;
     } catch (error) {
         console.error('Failed to start server:', error);
         process.exit(1);

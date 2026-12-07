@@ -461,6 +461,14 @@
             const alertMsg = document.getElementById('alert-message');
 
             const whatsappLink = document.getElementById('status-whatsapp-link');
+            let pollTimer = null;
+
+            function stopPolling() {
+                if (pollTimer !== null) {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                }
+            }
 
             async function fetchStatus() {
                 try {
@@ -522,6 +530,7 @@
                         alertBox.className = 'status-alert confirmed';
                         alertHeader.textContent = 'Booking Confirmed!';
                         alertMsg.textContent = 'Your ride is officially confirmed. A driver has been assigned to your vehicle and will coordinate with you directly on the morning of your trip.';
+                        stopPolling();
                         
                     } else if (data.status === 'Cancelled') {
                         // Cancelled state
@@ -540,6 +549,7 @@
                         alertBox.className = 'status-alert cancelled';
                         alertHeader.textContent = 'Booking Cancelled';
                         alertMsg.textContent = 'This booking request was cancelled. If you believe this is a mistake, please reach out to our WhatsApp support immediately.';
+                        stopPolling();
                     }
 
                 } catch (err) {
@@ -548,14 +558,19 @@
                     alertBox.className = 'status-alert cancelled';
                     alertHeader.textContent = 'Fetch Failed';
                     alertMsg.textContent = 'We could not load your booking details. Please verify your reference link.';
+                    stopPolling();
                 }
             }
 
             // Run immediately on page load
             fetchStatus();
 
-            // Poll every 10 seconds to auto-refresh
-            setInterval(fetchStatus, 10000);
+            // Poll every 10 seconds while Pending and tab is visible
+            pollTimer = setInterval(() => {
+                if (!document.hidden) {
+                    fetchStatus();
+                }
+            }, 10000);
         });
     </script>
 </body>
